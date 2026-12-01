@@ -65,12 +65,6 @@ func mirror(ctx context.Context) error {
 		publications[index] = toolkit.Publication{Names: build.names}
 	}
 
-	for _, registry := range registries {
-		if err := registry.Login(); err != nil {
-			return err
-		}
-	}
-
 	return toolkit.Mirror(ctx, registries[0], registries[1:], publications)
 }
 

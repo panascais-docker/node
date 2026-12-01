@@ -35,12 +35,6 @@ func plan(ctx context.Context, force bool) error {
 		return err
 	}
 
-	if !force && os.Getenv("GITHUB_ACTIONS") == "true" {
-		if err := registries[0].Login(); err != nil {
-			return err
-		}
-	}
-
 	expected, published := toolkit.Configuration{}, toolkit.Configuration{}
 	for _, build := range builds {
 		expected[build.key()] = build.fingerprint
@@ -50,7 +44,7 @@ func plan(ctx context.Context, force bool) error {
 
 		image := registries[0].Image + ":" + build.names[0]
 
-		fingerprint, err := toolkit.PublishedFingerprint(ctx, image, fingerprintAnnotation)
+		fingerprint, err := toolkit.PublishedFingerprint(ctx, registries[0], build.names[0], fingerprintAnnotation)
 		if toolkit.Missing(err) {
 			_, _ = fmt.Fprintf(os.Stderr, "%s is missing\n", image)
 
