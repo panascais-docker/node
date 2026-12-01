@@ -3,13 +3,13 @@ package main
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
 	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
+
+	"github.com/panascais-docker/toolkit"
 )
 
 const fingerprintAnnotation = "net.panascais.docker.node.fingerprint"
@@ -44,14 +44,5 @@ func lineFingerprint(build build) (string, error) {
 		return nil
 	})
 
-	return fingerprint(values), err
-}
-
-func fingerprint(values map[string]string) string {
-	hash := sha256.New()
-	for _, key := range slices.Sorted(maps.Keys(values)) {
-		_, _ = fmt.Fprintf(hash, "%s=%s\n", key, values[key])
-	}
-
-	return "sha256:" + hex.EncodeToString(hash.Sum(nil))
+	return toolkit.Fingerprint(values), err
 }

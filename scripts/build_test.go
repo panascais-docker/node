@@ -3,10 +3,12 @@ package main
 import (
 	"slices"
 	"testing"
+
+	"github.com/panascais-docker/toolkit"
 )
 
 func TestResolveNames(t *testing.T) {
-	aliases := configuration{"latest": "26", "lts": "26"}
+	aliases := toolkit.Configuration{"latest": "26", "lts": "26"}
 
 	for _, testCase := range []struct {
 		line, version, variant string
@@ -28,18 +30,18 @@ func TestResolveNames(t *testing.T) {
 }
 
 func TestStaleTargets(t *testing.T) {
-	expected := configuration{"24-alpine": "sha256:a", "26-alpine": "sha256:b", "26-debian": "sha256:c"}
+	expected := toolkit.Configuration{"24-alpine": "sha256:a", "26-alpine": "sha256:b", "26-debian": "sha256:c"}
 
 	for _, testCase := range []struct {
 		name      string
-		published configuration
+		published toolkit.Configuration
 		force     bool
 		targets   []string
 	}{
 		{"current", expected, false, []string{}},
 		{"force", expected, true, []string{"26-debian", "26-alpine", "24-alpine"}},
-		{"missing", configuration{"24-alpine": "sha256:a", "26-alpine": "sha256:b"}, false, []string{"26-debian"}},
-		{"stale", configuration{"24-alpine": "sha256:x", "26-alpine": "sha256:b", "26-debian": "sha256:c"}, false, []string{"24-alpine"}},
+		{"missing", toolkit.Configuration{"24-alpine": "sha256:a", "26-alpine": "sha256:b"}, false, []string{"26-debian"}},
+		{"stale", toolkit.Configuration{"24-alpine": "sha256:x", "26-alpine": "sha256:b", "26-debian": "sha256:c"}, false, []string{"24-alpine"}},
 	} {
 		if targets := staleTargets(expected, testCase.published, testCase.force); !slices.Equal(targets, testCase.targets) {
 			t.Errorf("staleTargets(%s) = %v, expected %v", testCase.name, targets, testCase.targets)

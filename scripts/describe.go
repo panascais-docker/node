@@ -13,6 +13,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/panascais-docker/toolkit"
 	"github.com/spf13/cobra"
 )
 
@@ -50,14 +51,14 @@ func describe(ctx context.Context) error {
 		return fmt.Errorf("%s is %d bytes, Docker Hub accepts at most %d", readmeFile, len(overview), overviewLimit)
 	}
 
-	hub := registries[slices.IndexFunc(registries, func(registry registry) bool { return registry.host == "" })]
+	hub := registries[slices.IndexFunc(registries, func(registry toolkit.Registry) bool { return registry.Host == "" })]
 
 	var login struct {
 		AccessToken string `json:"access_token"`
 	}
 	if err := hubRequest(ctx, http.MethodPost, "/v2/auth/token", "", map[string]string{
-		"identifier": os.Getenv(hub.secrets + "_REGISTRY_USERNAME"),
-		"secret":     os.Getenv(hub.secrets + "_REGISTRY_TOKEN"),
+		"identifier": os.Getenv(hub.Secrets + "_REGISTRY_USERNAME"),
+		"secret":     os.Getenv(hub.Secrets + "_REGISTRY_TOKEN"),
 	}, &login); err != nil {
 		return err
 	}
@@ -66,7 +67,7 @@ func describe(ctx context.Context) error {
 		return errors.New("docker hub returned no access token")
 	}
 
-	return hubRequest(ctx, http.MethodPatch, "/v2/repositories/"+hub.image, login.AccessToken, map[string]string{"full_description": overview}, nil)
+	return hubRequest(ctx, http.MethodPatch, "/v2/repositories/"+hub.Image, login.AccessToken, map[string]string{"full_description": overview}, nil)
 }
 
 // absoluteLinks points relative links at the GitHub repository, since Docker Hub cannot resolve them.
@@ -94,7 +95,7 @@ func hubRequest(ctx context.Context, method, path, token string, body, result an
 	if err != nil {
 		return err
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 
 	if response.StatusCode < 200 || response.StatusCode > 299 {
 		detail, _ := io.ReadAll(io.LimitReader(response.Body, 512))

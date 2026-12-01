@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/go-containerregistry/pkg/crane"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
+	"github.com/panascais-docker/toolkit"
 	"github.com/spf13/cobra"
 )
 
@@ -71,13 +72,13 @@ func update(ctx context.Context) error {
 		return err
 	}
 
-	after := pins{aliases: maps.Clone(before.aliases), builders: configuration{}, digests: configuration{}, pnpm: before.pnpm, versions: configuration{}}
+	after := pins{aliases: maps.Clone(before.aliases), builders: toolkit.Configuration{}, digests: toolkit.Configuration{}, pnpm: before.pnpm, versions: toolkit.Configuration{}}
 	for _, line := range lines {
 		if before.pnpm[line] == "" {
 			return fmt.Errorf("no pnpm version for line %s in %s", line, pnpmFile)
 		}
 
-		version, digests := before.versions[line], configuration{}
+		version, digests := before.versions[line], toolkit.Configuration{}
 		for _, variant := range variants {
 			digests[line+"-"+variant.name] = before.digests[line+"-"+variant.name]
 		}
@@ -127,7 +128,7 @@ func fetchReleases(ctx context.Context) ([]release, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 
 	if response.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("fetching %s: %s", releasesURL, response.Status)
@@ -151,8 +152,8 @@ func newestRelease(releases []release, line string) string {
 	return ""
 }
 
-func resolveAliases(releases []release, versions configuration) configuration {
-	aliases := configuration{}
+func resolveAliases(releases []release, versions toolkit.Configuration) toolkit.Configuration {
+	aliases := toolkit.Configuration{}
 	for _, release := range releases {
 		if _, found := versions[release.major()]; !found {
 			continue
@@ -171,8 +172,8 @@ func resolveAliases(releases []release, versions configuration) configuration {
 }
 
 // fetchVariantDigests resolves a release's image digest for every variant, or nil while one is unpublished.
-func fetchVariantDigests(ctx context.Context, line, candidate, version string, digests configuration) (configuration, error) {
-	resolved := configuration{}
+func fetchVariantDigests(ctx context.Context, line, candidate, version string, digests toolkit.Configuration) (toolkit.Configuration, error) {
+	resolved := toolkit.Configuration{}
 	for _, variant := range variants {
 		key, pinned := line+"-"+variant.name, ""
 		if candidate == version {
@@ -192,7 +193,7 @@ func fetchVariantDigests(ctx context.Context, line, candidate, version string, d
 
 func fetchDigest(ctx context.Context, image, tag, pinned string) (string, error) {
 	head, err := crane.Head(image+":"+tag, crane.WithContext(ctx))
-	if missing(err) {
+	if toolkit.Missing(err) {
 		return "", nil
 	}
 

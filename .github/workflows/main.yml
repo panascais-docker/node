@@ -72,7 +72,6 @@ jobs:
         timeout-minutes: 360
         strategy:
             fail-fast: false
-            max-parallel: 8
             matrix:
                 target: ${{ fromJSON(needs.plan.outputs.targets) }}
                 architecture: [amd64, arm64]
@@ -82,7 +81,7 @@ jobs:
               id: repository
 
             - name: setup docker builder
-              uses: ./.github/actions/setup-builder
+              uses: panascais-docker/toolkit/setup-builder@v0
 
             - name: install go
               id: go
@@ -122,7 +121,7 @@ jobs:
               id: repository
 
             - name: setup docker builder
-              uses: ./.github/actions/setup-builder
+              uses: panascais-docker/toolkit/setup-builder@v0
 
             - name: install go
               id: go
@@ -139,10 +138,36 @@ jobs:
                   path: digests/
                   merge-multiple: true
 
-            - name: tag the multi-platform docker container images
+            - name: tag the multi-platform docker container images on ghcr
               id: publish
               run: |
-                  go run ./scripts publish ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+                  go run ./scripts publish ${{ github.event_name != 'push' && '--force' || '' }}
+              env:
+                  CONTAINER_REGISTRY_TOKEN: ${{ secrets.CONTAINER_REGISTRY_TOKEN }}
+                  CONTAINER_REGISTRY_USERNAME: ${{ secrets.CONTAINER_REGISTRY_USERNAME }}
+
+    mirror:
+        name: mirror
+        needs: [plan, publish]
+        if: ${{ !failure() && !cancelled() && needs.plan.result == 'success' }}
+        runs-on: ubuntu-latest
+        steps:
+            - name: pull repository
+              uses: actions/checkout@v6
+              id: repository
+
+            - name: install go
+              id: go
+              uses: actions/setup-go@v6
+              with:
+                  go-version: stable
+                  check-latest: true
+                  cache: true
+
+            - name: copy the docker container images from ghcr to docker hub and quay
+              id: mirror
+              run: |
+                  go run ./scripts mirror
               env:
                   CONTAINER_REGISTRY_TOKEN: ${{ secrets.CONTAINER_REGISTRY_TOKEN }}
                   CONTAINER_REGISTRY_USERNAME: ${{ secrets.CONTAINER_REGISTRY_USERNAME }}

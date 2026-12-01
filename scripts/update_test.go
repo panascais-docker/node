@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"maps"
 	"testing"
+
+	"github.com/panascais-docker/toolkit"
 )
 
 func releases(t *testing.T) []release {
@@ -35,12 +37,12 @@ func TestNewestRelease(t *testing.T) {
 func TestResolveAliases(t *testing.T) {
 	for _, testCase := range []struct {
 		name     string
-		versions configuration
-		expected configuration
+		versions toolkit.Configuration
+		expected toolkit.Configuration
 	}{
-		{"newest major is a line", configuration{"24": "", "26": "", "27": ""}, configuration{"latest": "27", "lts": "26"}},
-		{"newest major is not a line yet", configuration{"24": "", "26": ""}, configuration{"latest": "26", "lts": "26"}},
-		{"no lts line", configuration{"27": ""}, configuration{"latest": "27"}},
+		{"newest major is a line", toolkit.Configuration{"24": "", "26": "", "27": ""}, toolkit.Configuration{"latest": "27", "lts": "26"}},
+		{"newest major is not a line yet", toolkit.Configuration{"24": "", "26": ""}, toolkit.Configuration{"latest": "26", "lts": "26"}},
+		{"no lts line", toolkit.Configuration{"27": ""}, toolkit.Configuration{"latest": "27"}},
 	} {
 		if actual := resolveAliases(releases(t), testCase.versions); !maps.Equal(actual, testCase.expected) {
 			t.Errorf("resolveAliases(%s) = %v, expected %v", testCase.name, actual, testCase.expected)

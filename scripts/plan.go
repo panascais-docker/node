@@ -1,19 +1,14 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"net/http"
 	"os"
 	"slices"
 	"time"
 
-	"github.com/google/go-containerregistry/pkg/crane"
-	v1 "github.com/google/go-containerregistry/pkg/v1"
-	"github.com/google/go-containerregistry/pkg/v1/remote/transport"
+	"github.com/panascais-docker/toolkit"
 	"github.com/spf13/cobra"
 )
 
@@ -41,22 +36,22 @@ func plan(ctx context.Context, force bool) error {
 	}
 
 	if !force && os.Getenv("GITHUB_ACTIONS") == "true" {
-		if err := registries[0].login(); err != nil {
+		if err := registries[0].Login(); err != nil {
 			return err
 		}
 	}
 
-	expected, published := configuration{}, configuration{}
+	expected, published := toolkit.Configuration{}, toolkit.Configuration{}
 	for _, build := range builds {
 		expected[build.key()] = build.fingerprint
 		if force {
 			continue
 		}
 
-		image := registries[0].image + ":" + build.names[0]
+		image := registries[0].Image + ":" + build.names[0]
 
-		fingerprint, err := publishedFingerprint(ctx, image)
-		if missing(err) {
+		fingerprint, err := toolkit.PublishedFingerprint(ctx, image, fingerprintAnnotation)
+		if toolkit.Missing(err) {
 			_, _ = fmt.Fprintf(os.Stderr, "%s is missing\n", image)
 
 			continue
@@ -105,34 +100,9 @@ func plannedBuilds() ([]build, error) {
 	return builds, nil
 }
 
-func publishedFingerprint(ctx context.Context, image string) (string, error) {
-	manifest, err := crane.Manifest(image, crane.WithContext(ctx))
-	if err != nil {
-		return "", err
-	}
-
-	index, err := v1.ParseIndexManifest(bytes.NewReader(manifest))
-	if err != nil {
-		return "", err
-	}
-
-	return index.Annotations[fingerprintAnnotation], nil
-}
-
-func missing(err error) bool {
-	transportError, found := errors.AsType[*transport.Error](err)
-	if !found {
-		return false
-	}
-
-	return transportError.StatusCode == http.StatusNotFound || slices.ContainsFunc(transportError.Errors, func(diagnostic transport.Diagnostic) bool {
-		return diagnostic.Code == transport.ManifestUnknownErrorCode
-	})
-}
-
-func staleTargets(expected, published configuration, force bool) []string {
+func staleTargets(expected, published toolkit.Configuration, force bool) []string {
 	targets := []string{}
-	for _, target := range slices.Backward(sortedKeys(expected)) {
+	for _, target := range slices.Backward(toolkit.SortedKeys(expected)) {
 		if force || expected[target] != published[target] {
 			targets = append(targets, target)
 		}

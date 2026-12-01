@@ -64,9 +64,16 @@ A bare line builds the Alpine variant. The images are tagged as listed under [Va
 go run ./scripts update
 ```
 
-On GitHub Actions, `plan` compares each target's fingerprint with the annotation on the published image, `build` pushes the stale targets by digest per architecture and `publish` tags them as multi-platform images.
+## Publish
 
-Every job pulls Docker Hub images, BuildKit included, through `mirror.gcr.io` to stay clear of Docker Hub rate limits, and falls back to Docker Hub only when the mirror has not cached an image yet.
+GitHub Actions builds and publishes with the shared [toolkit](https://github.com/panascais-docker/toolkit), GHCR first:
+
+1. `plan` compares each target's fingerprint with the annotation on the image published to GHCR and lists the stale targets. A manual or weekly scheduled run of `main` forces every target, so the images pick up fixes of their unpinned Alpine and Debian packages.
+2. `build` runs the whole matrix at once and pushes each stale target by digest per architecture to GHCR only. It still signs in to every registry, so base image pulls are authenticated.
+3. `publish` tags the digests as multi-platform images on GHCR. ci-node starts right after it.
+4. `mirror` copies every tag from GHCR to Docker Hub and Quay by digest, so the images are identical on all three registries. It only reads from GHCR and skips a tag whose digest already matches, which keeps it clear of the Docker Hub pull quota and repairs a previous mirror on the next run.
+
+Registry requests that fail with a transient error, such as a 429 burst, a 5xx response or a timeout, are retried inside the job. Every build pulls Docker Hub images, BuildKit included, through `mirror.gcr.io` with the toolkit's `setup-builder` action, and falls back to Docker Hub only when the mirror has not cached an image yet.
 
 ## Docker cache mounts
 

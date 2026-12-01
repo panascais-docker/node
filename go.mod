@@ -1,9 +1,10 @@
 module github.com/panascais-docker/node
 
-go 1.27.1
+go 1.27.4
 
 require (
 	github.com/google/go-containerregistry v0.22.1
+	github.com/panascais-docker/toolkit v0.1.0
 	github.com/spf13/cobra v1.10.2
 )
 
@@ -18,5 +19,4 @@ require (
 	github.com/spf13/pflag v1.0.10 // indirect
 	golang.org/x/sync v0.22.0 // indirect
 	golang.org/x/sys v0.47.0 // indirect
-	gotest.tools/v3 v3.5.2 // indirect
 )
