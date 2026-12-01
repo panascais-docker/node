@@ -21,7 +21,7 @@ const digestsDirectory = "digests"
 var (
 	registries = []toolkit.Registry{
 		{Host: "ghcr.io", Image: "ghcr.io/panascais-docker/node/node", Secrets: "CONTAINER", Parallelism: 4},
-		{Image: "panascais/node", Secrets: "DOCKER", Parallelism: 1},
+		{Image: "panascais/node", Secrets: "DOCKER", Parallelism: 2},
 		{Host: "quay.io", Image: "quay.io/panascais/node", Secrets: "QUAY", Parallelism: 4},
 	}
 )
